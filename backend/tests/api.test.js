@@ -104,4 +104,15 @@ describe('REST API /api', () => {
     assert.match(contentType, /application\/json/)
     assert.ok(data.error)
   })
+
+  it('POST /api/tasks ze zbyt dużą treścią (ponad 100 kB) zwraca 413', async () => {
+    const response = await fetch(`${baseUrl}/api/tasks`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...newTask, title: 'a'.repeat(200_000) }),
+    })
+    assert.equal(response.status, 413)
+    const data = await response.json()
+    assert.ok(data.error)
+  })
 })
