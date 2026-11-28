@@ -1,10 +1,21 @@
 const STATUSES = ['todo', 'in_progress', 'done']
 const PRIORITIES = ['low', 'medium', 'high']
+const MAX_TITLE_LENGTH = 100
+
+function isRealDate(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  const [year, month, day] = value.split('-').map(Number)
+  const date = new Date(Date.UTC(year, month - 1, day))
+  return (
+    date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
+  )
+}
 
 const rules = {
   title: {
-    isValid: (value) => typeof value === 'string' && value.trim() !== '',
-    message: 'Pole title musi być niepustym tekstem',
+    isValid: (value) =>
+      typeof value === 'string' && value.trim() !== '' && value.trim().length <= MAX_TITLE_LENGTH,
+    message: `Pole title musi być niepustym tekstem do ${MAX_TITLE_LENGTH} znaków`,
   },
   status: {
     isValid: (value) => STATUSES.includes(value),
@@ -15,9 +26,8 @@ const rules = {
     message: `Pole priority musi mieć jedną z wartości: ${PRIORITIES.join(', ')}`,
   },
   dueDate: {
-    isValid: (value) =>
-      typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value)),
-    message: 'Pole dueDate musi być datą w formacie RRRR-MM-DD',
+    isValid: isRealDate,
+    message: 'Pole dueDate musi być istniejącą datą w formacie RRRR-MM-DD',
   },
 }
 

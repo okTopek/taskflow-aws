@@ -14,12 +14,16 @@ const PRIORITY_LABELS = {
   high: 'Wysoki',
 }
 
+const MAX_TITLE_LENGTH = 100
+
 const EMPTY_FORM = { title: '', status: 'todo', priority: 'medium', dueDate: '' }
 
 const validate = (values) => {
   const errors = {}
   if (!values.title.trim()) {
     errors.title = 'Tytuł jest wymagany'
+  } else if (values.title.trim().length > MAX_TITLE_LENGTH) {
+    errors.title = `Tytuł może mieć maksymalnie ${MAX_TITLE_LENGTH} znaków`
   }
   if (!values.dueDate) {
     errors.dueDate = 'Termin jest wymagany'

@@ -98,6 +98,24 @@ describe('REST API /api', () => {
     assert.ok(data.details.length > 0)
   })
 
+  it('POST /api/tasks z tytułem dłuższym niż 100 znaków zwraca 400', async () => {
+    const { response, data } = await request('POST', '/api/tasks', {
+      ...newTask,
+      title: 'a'.repeat(101),
+    })
+    assert.equal(response.status, 400)
+    assert.ok(data.details.some((message) => message.includes('title')))
+  })
+
+  it('POST /api/tasks z nieistniejącą datą (31 lutego) zwraca 400', async () => {
+    const { response, data } = await request('POST', '/api/tasks', {
+      ...newTask,
+      dueDate: '2026-02-31',
+    })
+    assert.equal(response.status, 400)
+    assert.ok(data.details.some((message) => message.includes('dueDate')))
+  })
+
   it('GET /api/tasks/:id dla nieistniejącego zadania zwraca 404', async () => {
     const { response, contentType, data } = await request('GET', '/api/tasks/999999')
     assert.equal(response.status, 404)
