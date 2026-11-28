@@ -4,6 +4,21 @@ import tasksRouter from './routes/tasks.js'
 
 const app = express()
 
+app.use((req, res, next) => {
+  const start = Date.now()
+  res.on('finish', () => {
+    console.log(
+      JSON.stringify({
+        method: req.method,
+        path: req.originalUrl,
+        status: res.statusCode,
+        durationMs: Date.now() - start,
+      }),
+    )
+  })
+  next()
+})
+
 app.use(cors())
 app.use(express.json())
 
