@@ -4,11 +4,30 @@ import tasksRouter from './routes/tasks.js'
 
 const app = express()
 
+app.use((req, res, next) => {
+  const start = Date.now()
+  res.on('finish', () => {
+    console.log(
+      JSON.stringify({
+        method: req.method,
+        path: req.originalUrl,
+        status: res.statusCode,
+        durationMs: Date.now() - start,
+      }),
+    )
+  })
+  next()
+})
+
 app.use(cors())
 app.use(express.json())
 
-app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok' })
+app.get(['/health', '/api/health'], (req, res) => {
+  res.json({
+    status: 'UP',
+    uptimeSeconds: Math.round(process.uptime()),
+    storage: 'in-memory',
+  })
 })
 
 app.use('/api/tasks', tasksRouter)
