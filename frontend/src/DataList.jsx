@@ -107,6 +107,7 @@ function DataList() {
         <div className="field field-title">
           <input
             name="title"
+            data-testid="task-title"
             placeholder="Tytuł"
             value={form.title}
             onChange={handleChange}
@@ -127,6 +128,7 @@ function DataList() {
         <div className="field">
           <input
             name="dueDate"
+            data-testid="task-due-date"
             type="date"
             value={form.dueDate}
             onChange={handleChange}
@@ -134,7 +136,7 @@ function DataList() {
           />
           {fieldErrors.dueDate && <span className="field-error">{fieldErrors.dueDate}</span>}
         </div>
-        <button type="submit" disabled={submitting}>
+        <button type="submit" data-testid="task-submit" disabled={submitting}>
           {submitting ? 'Zapisywanie…' : editingId ? 'Zapisz zmiany' : 'Dodaj zadanie'}
         </button>
         {editingId && (
@@ -162,7 +164,7 @@ function DataList() {
           </thead>
           <tbody>
             {tasks.map((task) => (
-              <tr key={task.id}>
+              <tr key={task.id} data-testid="task-row">
                 <td>{task.title}</td>
                 <td>
                   <span className={`badge badge-${task.status}`}>
