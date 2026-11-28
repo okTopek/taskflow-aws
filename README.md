@@ -16,8 +16,9 @@ Projekt semestralny realizowany w ramach przedmiotu **Projekt zespołowy: Aplika
 8. [Uruchomienie lokalne](#uruchomienie-lokalne)
 9. [API Endpoints](#api-endpoints)
 10. [Wdrożenie w chmurze](#wdrożenie-w-chmurze)
-11. [Organizacja pracy](#organizacja-pracy)
-12. [Harmonogram i status](#harmonogram-i-status)
+11. [Bezpieczeństwo](#bezpieczeństwo)
+12. [Organizacja pracy](#organizacja-pracy)
+13. [Harmonogram i status](#harmonogram-i-status)
 
 ## Opis projektu
 
@@ -176,6 +177,31 @@ Błędy mają postać `{ "error": "..." }`. Przy niepoprawnych danych (400) odpo
 *Sekcja w przygotowaniu. Zostanie uzupełniona po Blokach 3-4 (sieć i serwery) oraz 8 (automatyczny deployment).*
 
 Zakres: sieć VPC z podsieciami, serwer Web (EC2), serwer API (EC2), baza PostgreSQL (RDS), reguły Security Groups oraz automatyzacja wdrożeń przez GitHub Actions.
+
+## Bezpieczeństwo
+
+Zasada najmniejszych uprawnień: każda warstwa przyjmuje ruch wyłącznie od warstwy bezpośrednio przed nią, a baza danych nie ma żadnego dostępu z Internetu.
+
+**Reguły przychodzące (Inbound) Security Groups:**
+
+| Warstwa | Security Group | Protokół i port | Źródło | Uwagi |
+|---|---|---|---|---|
+| Web | `taskflow-web-sg` | TCP 80 (HTTP) | `0.0.0.0/0` | publiczny ruch webowy |
+| Web | `taskflow-web-sg` | TCP 443 (HTTPS) | `0.0.0.0/0` | publiczny ruch webowy |
+| App | `taskflow-app-sg` | TCP 3000 (API) | `taskflow-web-sg` | tylko z warstwy Web |
+| Baza danych | `taskflow-db-sg` | TCP 5432 (PostgreSQL) | `taskflow-app-sg` | tylko z warstwy aplikacji |
+
+**Reguły wychodzące (Outbound):** wszystkie trzy grupy mają domyślną regułę wychodzącą zezwalającą na cały ruch wychodzący (all traffic, `0.0.0.0/0`).
+
+Żadna grupa nie ma reguł wpuszczających `0.0.0.0/0` na portach 22 (SSH), 3306, 5432, 27017 ani 8080. Dostęp zarządczy (SSH/RDP) nie jest otwarty.
+
+**Szyfrowanie ruchu i izolacja bazy:**
+
+- Frontend jest serwowany przez CloudFront po HTTPS z certyfikatem Amazon (`*.cloudfront.net`), a cały ruch HTTP jest przekierowywany na HTTPS (kod 301). API (AWS Lambda) jest dostępne wyłącznie przez HTTPS.
+- Baza PostgreSQL (RDS) działa w prywatnych podsieciach (`Publicly accessible: No`) i ma prywatny adres IP, więc próba połączenia z Internetu kończy się przekroczeniem czasu.
+- Pipeline CD loguje się do AWS przez OIDC, bez kluczy zapisanych w repozytorium, z rolą o minimalnych uprawnieniach.
+
+**Stan na teraz:** frontend działa w S3 + CloudFront, a backend w AWS Lambda, więc grupy `taskflow-web-sg` i `taskflow-app-sg` są przygotowane dla architektury z serwerami (EC2/ALB) i nie są jeszcze przypięte do zasobów. Baza RDS jest chroniona grupą `taskflow-db-sg`, ale backend nie jest jeszcze z nią połączony (dane zadań są w pamięci funkcji).
 
 ## Organizacja pracy
 
