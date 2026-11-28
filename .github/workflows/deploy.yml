@@ -96,3 +96,30 @@ jobs:
           done
           echo "Publiczny adres nie zwrócił oczekiwanej wersji."
           exit 1
+
+  e2e-tests:
+    name: E2E & API Tests (Post-Deploy)
+    needs: [healthcheck]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - name: API tests (produkcja)
+        working-directory: backend
+        env:
+          API_URL: ${{ vars.API_URL }}
+        run: LIVE_APP_URL="${API_URL%/api}" npm test
+      - name: Install Playwright
+        working-directory: e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: E2E tests (headless, produkcja)
+        working-directory: e2e
+        env:
+          LIVE_WEB_URL: https://${{ vars.CLOUDFRONT_DOMAIN }}
+        run: npx playwright test
