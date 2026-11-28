@@ -17,8 +17,9 @@ Projekt semestralny realizowany w ramach przedmiotu **Projekt zespołowy: Aplika
 9. [API Endpoints](#api-endpoints)
 10. [Wdrożenie w chmurze](#wdrożenie-w-chmurze)
 11. [Bezpieczeństwo](#bezpieczeństwo)
-12. [Organizacja pracy](#organizacja-pracy)
-13. [Harmonogram i status](#harmonogram-i-status)
+12. [Monitoring i FinOps](#monitoring-i-finops)
+13. [Organizacja pracy](#organizacja-pracy)
+14. [Harmonogram i status](#harmonogram-i-status)
 
 ## Opis projektu
 
@@ -152,7 +153,7 @@ Dozwolone wartości: `status` to `todo`, `in_progress` lub `done`; `priority` to
 
 | Metoda | Endpoint | Opis | Body (JSON) | Kody odpowiedzi |
 |---|---|---|---|---|
-| GET | `/api/health` | Sprawdzenie działania serwera | brak | 200 |
+| GET | `/health` oraz `/api/health` | Sprawdzenie działania serwera (status UP) | brak | 200 |
 | GET | `/api/tasks` | Lista zadań | brak | 200 |
 | GET | `/api/tasks/:id` | Szczegóły zadania | brak | 200, 400, 404 |
 | POST | `/api/tasks` | Utworzenie zadania | wszystkie pola: `title`, `status`, `priority`, `dueDate` | 201, 400 |
@@ -202,6 +203,35 @@ Zasada najmniejszych uprawnień: każda warstwa przyjmuje ruch wyłącznie od wa
 - Pipeline CD loguje się do AWS przez OIDC, bez kluczy zapisanych w repozytorium, z rolą o minimalnych uprawnieniach.
 
 **Stan na teraz:** frontend działa w S3 + CloudFront, a backend w AWS Lambda, więc grupy `taskflow-web-sg` i `taskflow-app-sg` są przygotowane dla architektury z serwerami (EC2/ALB) i nie są jeszcze przypięte do zasobów. Baza RDS jest chroniona grupą `taskflow-db-sg`, ale backend nie jest jeszcze z nią połączony (dane zadań są w pamięci funkcji).
+
+## Monitoring i FinOps
+
+**Kontrola kosztów (AWS Budgets):**
+
+- Budżet `taskflow-monthly-budget`: koszt miesięczny, limit 10 USD.
+- Alerty na rzeczywistym koszcie: 50% (5 USD), 80% (8 USD) i 100% (10 USD), z powiadomieniami e-mail na zweryfikowany adres właściciela projektu.
+- Warstwy serverless (Lambda, S3, CloudFront) generują niewielkie koszty, a głównym kosztem jest instancja bazy RDS, którą po zakończeniu pracy można zatrzymać lub usunąć.
+
+**Endpoint `/health`:**
+
+`GET /health` (oraz `GET /api/health`) zwraca status 200 i JSON, np. `{"status":"UP","uptimeSeconds":85,"storage":"in-memory"}`. Pipeline CD używa go w zadaniu Live Healthcheck po każdym wdrożeniu. Połączenie z bazą nie jest jeszcze sprawdzane, bo backend nie jest podłączony do RDS (dane zadań są w pamięci funkcji).
+
+**Logi (CloudWatch Logs):**
+
+Backend zapisuje na standardowe wyjście jedną linię JSON na żądanie: `{"method":"GET","path":"/api/tasks","status":200,"durationMs":5}`. Funkcja Lambda wysyła te linie do CloudWatch Logs, do grupy `/aws/lambda/taskflow-api` (region `eu-north-1`), więc logi są dostępne bez logowania na serwer.
+
+**Dashboard (CloudWatch):**
+
+Dashboard `taskflow-monitoring` (CloudWatch → Dashboards, region `eu-north-1`) zawiera sześć wykresów:
+
+| Wykres | Źródło danych |
+|---|---|
+| Liczba żądań i błędy | metryki Lambdy `Invocations` i `Errors` |
+| Czas odpowiedzi API (średni i p95) | metryka Lambdy `Duration` |
+| Żądania HTTP wg kodu statusu (2xx, 4xx, 5xx) | zapytanie Logs Insights na logach aplikacji |
+| Pamięć RAM funkcji Lambda | zapytanie Logs Insights (`maxMemoryUsed` z wpisów `REPORT`) |
+| CPU bazy RDS | metryka `CPUUtilization` |
+| Wolna pamięć RAM bazy RDS | metryka `FreeableMemory` |
 
 ## Organizacja pracy
 
