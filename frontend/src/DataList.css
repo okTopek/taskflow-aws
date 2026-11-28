@@ -10,9 +10,17 @@
 
 .data-list th,
 .data-list td {
-  overflow-wrap: anywhere;
   padding: 12px 16px;
   border-bottom: 1px solid var(--border);
+}
+
+.data-list th:not(:first-child),
+.data-list td:not(:first-child) {
+  white-space: nowrap;
+}
+
+.data-list td:first-child {
+  overflow-wrap: anywhere;
 }
 
 .data-list th {

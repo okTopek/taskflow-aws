@@ -194,9 +194,11 @@ function DataList() {
                 </td>
                 <td>{PRIORITY_LABELS[task.priority]}</td>
                 <td>{task.dueDate}</td>
-                <td className="actions">
-                  <button onClick={() => handleEdit(task)} disabled={submitting}>Edytuj</button>
-                  <button onClick={() => handleDelete(task.id)} disabled={submitting}>Usuń</button>
+                <td>
+                  <div className="actions">
+                    <button onClick={() => handleEdit(task)} disabled={submitting}>Edytuj</button>
+                    <button onClick={() => handleDelete(task.id)} disabled={submitting}>Usuń</button>
+                  </div>
                 </td>
               </tr>
             ))}
