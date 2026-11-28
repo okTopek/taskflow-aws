@@ -252,7 +252,7 @@ Dashboard `taskflow-monitoring` (CloudWatch → Dashboards, region `eu-north-1`)
 | 7 | GitHub Actions, CI i skanowanie bezpieczeństwa | gotowy |
 | 8 | Automatyzacja deploymentu do chmury (CD) | gotowy |
 | 9 | Bezpieczeństwo i hardening chmury | gotowy |
-| 10 | Optymalizacja kosztowa (FinOps) i monitoring | zaplanowany |
+| 10 | Optymalizacja kosztowa (FinOps) i monitoring | gotowy |
 | 11 | Testy integracyjne i automatyczne testy E2E | zaplanowany |
 | 12 | Code freeze, stabilization i bug fixing | zaplanowany |
 | 13 | Dokumentacja, diagram architektury, README | zaplanowany |
