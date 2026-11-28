@@ -7,8 +7,12 @@ const app = express()
 app.use(cors())
 app.use(express.json())
 
-app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok' })
+app.get(['/health', '/api/health'], (req, res) => {
+  res.json({
+    status: 'UP',
+    uptimeSeconds: Math.round(process.uptime()),
+    storage: 'in-memory',
+  })
 })
 
 app.use('/api/tasks', tasksRouter)
