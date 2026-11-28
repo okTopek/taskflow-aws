@@ -46,6 +46,18 @@ function DataList() {
       .finally(() => setLoading(false))
   }, [])
 
+  const retryLoad = async () => {
+    setError(null)
+    setLoading(true)
+    try {
+      setTasks(await getTasks())
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
   const runAction = async (action, successMessage) => {
     setError(null)
     setSuccess(null)
@@ -145,6 +157,11 @@ function DataList() {
       </form>
 
       {error && <p className="message message-error" role="alert">{error}</p>}
+      {error && !loading && tasks.length === 0 && (
+        <button type="button" className="retry-button" onClick={retryLoad}>
+          Spróbuj ponownie
+        </button>
+      )}
       {success && <p className="message message-success" role="status">{success}</p>}
 
       {loading ? (
