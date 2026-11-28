@@ -18,8 +18,9 @@ Projekt semestralny realizowany w ramach przedmiotu **Projekt zespołowy: Aplika
 10. [Wdrożenie w chmurze](#wdrożenie-w-chmurze)
 11. [Bezpieczeństwo](#bezpieczeństwo)
 12. [Monitoring i FinOps](#monitoring-i-finops)
-13. [Organizacja pracy](#organizacja-pracy)
-14. [Harmonogram i status](#harmonogram-i-status)
+13. [Testy](#testy)
+14. [Organizacja pracy](#organizacja-pracy)
+15. [Harmonogram i status](#harmonogram-i-status)
 
 ## Opis projektu
 
@@ -232,6 +233,28 @@ Dashboard `taskflow-monitoring` (CloudWatch → Dashboards, region `eu-north-1`)
 | Pamięć RAM funkcji Lambda | zapytanie Logs Insights (`maxMemoryUsed` z wpisów `REPORT`) |
 | CPU bazy RDS | metryka `CPUUtilization` |
 | Wolna pamięć RAM bazy RDS | metryka `FreeableMemory` |
+
+## Testy
+
+**Testy API** (`backend/tests/api.test.js`, wbudowany runner Node):
+
+- Lokalnie: `cd backend`, a potem `npm test`. Test sam uruchamia aplikację na wolnym porcie.
+- Na produkcji: `LIVE_APP_URL=https://<adres-funkcji-lambda> npm test` (adres bez końcówki `/api`).
+- Sprawdzają statusy HTTP (200, 201, 204, 400, 404), nagłówek `application/json`, strukturę zadań oraz cykl POST, GET, PATCH i DELETE (utworzone zadanie jest usuwane po teście).
+
+**Testy E2E** (Playwright, katalog `e2e/`):
+
+- Instalacja: `cd e2e`, `npm install` i `npx playwright install chromium` (na Linuksie z bibliotekami systemowymi: `npx playwright install --with-deps chromium`).
+- Lokalnie (wymaga uruchomionego backendu i frontendu): `npm test` w katalogu `e2e`, domyślny adres to `http://localhost:5173`.
+- Na produkcji: `LIVE_WEB_URL=https://<domena-cloudfront> npm test`.
+- Scenariusze: dodanie zadania przez formularz i sprawdzenie go na liście (z usunięciem po teście) oraz pusty formularz z błędami walidacji. Selektory opierają się na atrybutach `data-testid`.
+
+**Testy w CI/CD i interpretacja wyników:**
+
+Po wdrożeniu produkcyjnym zadanie `e2e-tests` w `.github/workflows/deploy.yml` uruchamia testy API i testy E2E (w trybie bezgłowym) na adresach produkcyjnych.
+
+- Zielone zadanie oznacza, że API i kluczowa ścieżka użytkownika działają po wdrożeniu.
+- Czerwone zadanie oznacza błąd: otwórz przebieg w zakładce Actions i sekcję **Artifacts**. Znajdziesz tam `playwright-report` (raport HTML, zapisywany zawsze) oraz `playwright-test-results` (zrzuty ekranu, nagrania wideo i ślady, zapisywane tylko przy błędzie). Artefakty są przechowywane 14 dni.
 
 ## Organizacja pracy
 
