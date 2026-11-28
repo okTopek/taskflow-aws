@@ -276,7 +276,7 @@ Po wdrożeniu produkcyjnym zadanie `e2e-tests` w `.github/workflows/deploy.yml` 
 | 8 | Automatyzacja deploymentu do chmury (CD) | gotowy |
 | 9 | Bezpieczeństwo i hardening chmury | gotowy |
 | 10 | Optymalizacja kosztowa (FinOps) i monitoring | gotowy |
-| 11 | Testy integracyjne i automatyczne testy E2E | zaplanowany |
+| 11 | Testy integracyjne i automatyczne testy E2E | gotowy |
 | 12 | Code freeze, stabilization i bug fixing | zaplanowany |
 | 13 | Dokumentacja, diagram architektury, README | zaplanowany |
 | 14 | Próba generalna, audyt przedfinałowy | zaplanowany |
