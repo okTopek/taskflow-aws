@@ -1,6 +1,14 @@
 # taskflow-aws
 
-> System webowy do zarządzania zadaniami, wdrażany w chmurze publicznej **AWS** w izolowanej architekturze trójwarstwowej (3-tier).
+> System webowy do zarządzania zadaniami, wdrożony w chmurze publicznej **AWS** (CloudFront + S3, AWS Lambda, baza PostgreSQL w RDS).
+
+[![CI & Security Scan](https://github.com/okTopek/taskflow-aws/actions/workflows/ci.yml/badge.svg)](https://github.com/okTopek/taskflow-aws/actions/workflows/ci.yml)
+[![CD Deploy](https://github.com/okTopek/taskflow-aws/actions/workflows/deploy.yml/badge.svg)](https://github.com/okTopek/taskflow-aws/actions/workflows/deploy.yml)
+![Status](https://img.shields.io/badge/status-v1.0.0--rc1-blue)
+![Chmura](https://img.shields.io/badge/chmura-AWS-orange)
+![Node](https://img.shields.io/badge/Node.js-24-339933)
+
+**Aplikacja online (Live URL):** <https://d2jy1842lm0dow.cloudfront.net>
 
 Projekt semestralny realizowany w ramach przedmiotu **Projekt zespołowy: Aplikacja w wybranej chmurze publicznej**. Aplikacja jest rozwijana iteracyjnie, a każdy blok zajęć dodaje kolejny element, więc ten plik jest aktualizowany na bieżąco.
 
@@ -13,20 +21,23 @@ Projekt semestralny realizowany w ramach przedmiotu **Projekt zespołowy: Aplika
 5. [Stos technologiczny](#stos-technologiczny)
 6. [Wzorce projektowe](#wzorce-projektowe)
 7. [Struktura repozytorium](#struktura-repozytorium)
-8. [Uruchomienie lokalne](#uruchomienie-lokalne)
-9. [API Endpoints](#api-endpoints)
-10. [Wdrożenie w chmurze](#wdrożenie-w-chmurze)
-11. [Bezpieczeństwo](#bezpieczeństwo)
-12. [Monitoring i FinOps](#monitoring-i-finops)
-13. [Testy](#testy)
-14. [Organizacja pracy](#organizacja-pracy)
-15. [Harmonogram i status](#harmonogram-i-status)
+8. [Quick Start](#quick-start)
+9. [Uruchomienie lokalne](#uruchomienie-lokalne)
+10. [API Endpoints](#api-endpoints)
+11. [Wdrożenie w chmurze](#wdrożenie-w-chmurze)
+12. [Bezpieczeństwo](#bezpieczeństwo)
+13. [Monitoring i FinOps](#monitoring-i-finops)
+14. [Testy](#testy)
+15. [Organizacja pracy](#organizacja-pracy)
+16. [Harmonogram i status](#harmonogram-i-status)
 
 ## Opis projektu
 
-**taskflow-aws** porządkuje pracę w jednym, zawsze aktualnym miejscu. Zalogowany użytkownik może tworzyć, przeglądać, edytować i usuwać swoje zadania oraz filtrować je według statusu i priorytetu. Dostęp do funkcji aplikacji wymaga rejestracji i logowania.
+**taskflow-aws** porządkuje pracę w jednym, zawsze aktualnym miejscu. Użytkownik może tworzyć, przeglądać, edytować i usuwać zadania, nadając im status, priorytet i termin. Dane są walidowane po stronie przeglądarki i serwera.
 
-Aplikacja ma być wdrożona w chmurze AWS jako trzy osobne warstwy: publiczny frontend, backend REST API bez publicznego adresu IP oraz zarządzana baza danych dostępna wyłącznie z warstwy aplikacji.
+Aplikacja działa w chmurze AWS: frontend jest serwowany z S3 przez CloudFront (HTTPS), backend REST API działa w AWS Lambda, a infrastruktura sieciowa (VPC, podsieci, Security Groups) i baza PostgreSQL w RDS są przygotowane jako izolowana architektura trójwarstwowa. Każda zmiana na gałęzi `main` przechodzi przez CI (testy, skanowanie bezpieczeństwa) i jest automatycznie wdrażana przez GitHub Actions.
+
+**Stan i ograniczenia (zgodnie ze stanem faktycznym):** rejestracja i logowanie (JWT) nie są zaimplementowane, więc API jest publiczne i bez autoryzacji. Backend przechowuje zadania w pamięci funkcji Lambda i nie jest jeszcze połączony z bazą RDS (po restarcie funkcji dane wracają do wartości początkowych).
 
 ## Zespół
 
@@ -41,24 +52,24 @@ Projekt realizowany jest samodzielnie, więc jedna osoba pełni funkcję Project
 
 ## Funkcjonalności
 
-Zakres jest planowany. Pozycje zostaną odhaczone w miarę postępu prac.
+Pozycje zaznaczone są zrealizowane i działają na środowisku produkcyjnym.
 
 **Zakres minimalny:**
 
-- [ ] rejestracja i logowanie użytkownika
-- [ ] widok listy zadań
-- [ ] widok szczegółowy pojedynczego zadania
-- [ ] operacje CRUD (tworzenie, edycja, usuwanie)
-- [ ] walidacja danych po stronie klienta i serwera
-- [ ] komunikacja frontend-backend przez REST API
+- [ ] rejestracja i logowanie użytkownika (nie zaimplementowane)
+- [x] widok listy zadań
+- [x] widok szczegółowy pojedynczego zadania (endpoint `GET /api/tasks/:id`; w interfejsie szczegóły są w wierszu listy)
+- [x] operacje CRUD (tworzenie, edycja, usuwanie)
+- [x] walidacja danych po stronie klienta i serwera
+- [x] komunikacja frontend-backend przez REST API
 
 **Zakres rozszerzony (planowany):**
 
 - [ ] role użytkowników (admin / user)
 - [ ] wyszukiwanie, filtrowanie i paginacja
 - [ ] historia zmian i statusy zadań
-- [ ] obsługa błędów i komunikaty dla użytkownika
-- [ ] integracja z usługą chmurową (Amazon S3)
+- [x] obsługa błędów i komunikaty dla użytkownika
+- [x] integracja z usługami chmurowymi (S3, CloudFront, Lambda, CloudWatch)
 
 ## Architektura
 
@@ -72,30 +83,50 @@ Schemat architektury trójwarstwowej w chmurze AWS (przepływ danych: Użytkowni
 | Logiki (Backend API) | podsieć prywatna A | bez publicznego IP, ruch tylko z warstwy Web |
 | Danych (Database) | podsieć prywatna B | ruch tylko z warstwy aplikacji |
 
-Przepływ danych w aplikacji (linia przerywana oznacza połączenie backendu z bazą, które zostanie podpięte w kolejnych blokach; obecnie backend trzyma dane w pamięci):
+Ostateczny diagram architektury wdrożonej aplikacji (linie przerywane oznaczają elementy przygotowane, ale jeszcze niepodłączone: backend nie łączy się z RDS, a grupy `web-sg` i `app-sg` czekają na serwery EC2):
 
 ```mermaid
 flowchart LR
-    U["Przeglądarka użytkownika"] -->|"HTTP"| W["Frontend React + Nginx<br/>podsieć publiczna"]
-    W -->|"REST API, JSON"| A["Backend Node.js + Express<br/>podsieć prywatna A"]
-    A -.->|"SQL, port 5432"| D["PostgreSQL RDS<br/>podsieć prywatna B"]
+    U["Przeglądarka użytkownika"]
+    GH["GitHub Actions<br/>CI i CD (OIDC)"]
+
+    subgraph AWS["AWS, region eu-north-1"]
+        CF["CloudFront<br/>HTTPS"]
+        S3[("S3<br/>pliki frontendu")]
+        L["AWS Lambda<br/>Express REST API<br/>Function URL"]
+        CW["CloudWatch<br/>Logs i Dashboard"]
+        subgraph VPC["VPC, podsieci prywatne"]
+            RDS[("PostgreSQL RDS<br/>taskflow-db-sg")]
+        end
+    end
+
+    U -->|"HTTPS"| CF
+    CF -->|"OAC"| S3
+    U -->|"HTTPS, REST API, JSON"| L
+    L -->|"logi i metryki"| CW
+    L -.->|"SQL, port 5432"| RDS
+    GH -->|"deploy: S3 sync i update Lambdy"| S3
+    GH -->|"deploy"| L
 ```
 
-Izolacja warstw jest zrealizowana przez podsieci w jednym VPC oraz reguły Security Groups (Web przyjmuje ruch z Internetu, App tylko z Web, baza tylko z App). Finalny diagram architektury powstanie w Bloku 13.
+Opis przepływu: przeglądarka pobiera aplikację React z CloudFront (pliki leżą w prywatnym buckecie S3, dostępnym tylko przez OAC), a następnie wywołuje REST API w AWS Lambda przez HTTPS. Lambda zapisuje logi i metryki w CloudWatch. Wdrożenia wykonuje GitHub Actions, logując się do AWS przez OIDC (bez kluczy w repozytorium).
+
+Izolacja warstw jest zrealizowana przez podsieci w jednym VPC oraz reguły Security Groups (Web przyjmuje ruch z Internetu, App tylko z Web, baza tylko z App).
 
 ## Stos technologiczny
 
 | Obszar | Technologia |
 |---|---|
-| Chmura | AWS (VPC, EC2, RDS, Security Groups, IAM) |
-| Front-end | React (Vite) |
-| Back-end | Node.js + Express.js (REST API) |
-| Baza danych | PostgreSQL (Amazon RDS) |
-| Uwierzytelnianie | JWT + bcrypt |
-| Infrastruktura jako kod | Terraform |
-| CI/CD | GitHub Actions |
-| Środowisko lokalne | Docker Compose |
+| Chmura | AWS: VPC, S3, CloudFront, Lambda, RDS, Security Groups, IAM, CloudWatch, Budgets |
+| Front-end | React 19 (Vite), serwowany z S3 przez CloudFront |
+| Back-end | Node.js 24 + Express 5 (REST API), uruchamiany w AWS Lambda (`serverless-http`) |
+| Baza danych | PostgreSQL (Amazon RDS), przygotowana w prywatnych podsieciach |
+| CI/CD | GitHub Actions (CI, skanowanie TruffleHog i Trivy, CD przez OIDC) |
+| Testy | `node:test` (API), Playwright (E2E) |
+| Środowisko lokalne | Node.js, opcjonalnie Docker (frontend w kontenerze Nginx) |
 | Kontrola wersji i organizacja pracy | Git, GitHub, GitHub Projects |
+
+**Planowane lub poza zakresem obecnej wersji:** uwierzytelnianie JWT + bcrypt, infrastruktura jako kod (Terraform), pełne środowisko Docker Compose oraz połączenie backendu z bazą RDS.
 
 ## Wzorce projektowe
 
@@ -118,6 +149,29 @@ taskflow-aws/
 
 Zasada projektu: w kodzie nie zapisujemy na stałe adresów URL ani danych dostępowych, a cała konfiguracja pochodzi ze zmiennych środowiskowych. W katalogu `config/` znajduje się tylko plik `.env.example` z nazwami zmiennych, a prawdziwe dane (hasła, klucze, tokeny) nigdy nie trafią do kontroli wersji.
 
+## Quick Start
+
+Najszybsza droga do działającej aplikacji lokalnie (Git i Node.js 24):
+
+```bash
+git clone https://github.com/okTopek/taskflow-aws.git
+cd taskflow-aws
+
+# Terminal 1: backend (API na porcie 3000)
+cd backend
+cp .env.example .env
+npm install
+npm start
+
+# Terminal 2: frontend (aplikacja na porcie 5173)
+cd frontend
+cp .env.example .env.local   # ustaw w nim VITE_API_URL=http://localhost:3000/api
+npm install
+npm run dev
+```
+
+Aplikacja będzie dostępna pod adresem `http://localhost:5173`. Wersja produkcyjna działa pod adresem <https://d2jy1842lm0dow.cloudfront.net>. Szczegóły i uruchomienie w kontenerze są w sekcji poniżej.
+
 ## Uruchomienie lokalne
 
 Wymagania: Git i Node.js 24 (LTS). Do uruchomienia frontendu w kontenerze potrzebny jest dodatkowo Docker.
@@ -129,7 +183,7 @@ Wymagania: Git i Node.js 24 (LTS). Do uruchomienia frontendu w kontenerze potrze
 3. Zainstaluj zależności: `npm install`
 4. Uruchom serwer: `npm start` (tryb deweloperski z automatycznym restartem: `npm run dev`)
 
-Sprawdzenie działania: `http://localhost:3000/api/health` zwraca `{"status":"ok"}`. Dane zadań są na tym etapie przechowywane w pamięci serwera, więc po restarcie wracają do wartości początkowych.
+Sprawdzenie działania: `http://localhost:3000/api/health` zwraca `{"status":"UP",...}`. Dane zadań są na tym etapie przechowywane w pamięci serwera, więc po restarcie wracają do wartości początkowych.
 
 **Frontend** (aplikacja na porcie 5173):
 
@@ -144,7 +198,11 @@ Zasada konfiguracji: prawdziwe pliki `.env` i `.env.local` nie trafiają do repo
 
 ## API Endpoints
 
-Adres bazowy: `http://localhost:3000`. Zasób zadań: `/api/tasks`. Obiekt zadania:
+Adres bazowy lokalnie: `http://localhost:3000`. Adres bazowy na produkcji: `https://tps4wsvzald47craaqlvsewsyu0tbaig.lambda-url.eu-north-1.on.aws`. Zasób zadań: `/api/tasks`.
+
+**Autoryzacja:** API jest publiczne i nie wymaga logowania ani nagłówka `Authorization` (uwierzytelnianie JWT nie jest zaimplementowane). Dane przesyłane są w formacie JSON (`Content-Type: application/json`), a na produkcji wyłącznie przez HTTPS.
+
+Obiekt zadania:
 
 ```json
 { "id": 1, "title": "Założenie konta AWS", "status": "done", "priority": "high", "dueDate": "2026-10-23" }
@@ -152,15 +210,17 @@ Adres bazowy: `http://localhost:3000`. Zasób zadań: `/api/tasks`. Obiekt zadan
 
 Dozwolone wartości: `status` to `todo`, `in_progress` lub `done`; `priority` to `low`, `medium` lub `high`; `dueDate` ma format `RRRR-MM-DD`.
 
-| Metoda | Endpoint | Opis | Body (JSON) | Kody odpowiedzi |
-|---|---|---|---|---|
-| GET | `/health` oraz `/api/health` | Sprawdzenie działania serwera (status UP) | brak | 200 |
-| GET | `/api/tasks` | Lista zadań | brak | 200 |
-| GET | `/api/tasks/:id` | Szczegóły zadania | brak | 200, 400, 404 |
-| POST | `/api/tasks` | Utworzenie zadania | wszystkie pola: `title`, `status`, `priority`, `dueDate` | 201, 400 |
-| PUT | `/api/tasks/:id` | Pełna aktualizacja zadania | wszystkie pola | 200, 400, 404 |
-| PATCH | `/api/tasks/:id` | Częściowa aktualizacja zadania | wybrane pola | 200, 400, 404 |
-| DELETE | `/api/tasks/:id` | Usunięcie zadania | brak | 204, 400, 404 |
+| Metoda | Endpoint | Opis | Autoryzacja | Body (JSON) | Kody odpowiedzi |
+|---|---|---|---|---|---|
+| GET | `/health` oraz `/api/health` | Sprawdzenie działania serwera (status UP) | brak | brak | 200 |
+| GET | `/api/tasks` | Lista zadań | brak | brak | 200 |
+| GET | `/api/tasks/:id` | Szczegóły zadania | brak | brak | 200, 400, 404 |
+| POST | `/api/tasks` | Utworzenie zadania | brak | wszystkie pola: `title`, `status`, `priority`, `dueDate` | 201, 400, 413 |
+| PUT | `/api/tasks/:id` | Pełna aktualizacja zadania | brak | wszystkie pola | 200, 400, 404, 413 |
+| PATCH | `/api/tasks/:id` | Częściowa aktualizacja zadania | brak | wybrane pola | 200, 400, 404, 413 |
+| DELETE | `/api/tasks/:id` | Usunięcie zadania | brak | brak | 204, 400, 404 |
+
+Parametr ścieżki `:id` to liczba całkowita większa od zera (identyfikator zadania). Pole `title` ma maksymalnie 100 znaków. Treść żądania większa od limitu daje status 413, a niepoprawny JSON status 400.
 
 Przykład zapytania i odpowiedzi (`POST /api/tasks`, status 201):
 
@@ -176,9 +236,16 @@ Błędy mają postać `{ "error": "..." }`. Przy niepoprawnych danych (400) odpo
 
 ## Wdrożenie w chmurze
 
-*Sekcja w przygotowaniu. Zostanie uzupełniona po Blokach 3-4 (sieć i serwery) oraz 8 (automatyczny deployment).*
+Aplikacja jest wdrożona w regionie `eu-north-1` (Sztokholm), a wdrożenia wykonuje automatycznie GitHub Actions po każdym udanym przebiegu CI na gałęzi `main` (`.github/workflows/deploy.yml`):
 
-Zakres: sieć VPC z podsieciami, serwer Web (EC2), serwer API (EC2), baza PostgreSQL (RDS), reguły Security Groups oraz automatyzacja wdrożeń przez GitHub Actions.
+| Zadanie | Co robi |
+|---|---|
+| `deploy-backend` | pakuje backend i aktualizuje funkcję AWS Lambda (`taskflow-api`) |
+| `deploy-frontend` | buduje frontend, wysyła pliki do S3 i unieważnia cache CloudFront |
+| `healthcheck` | sprawdza `GET /health` na adresie produkcyjnym |
+| `e2e-tests` | uruchamia testy API i testy E2E na adresach produkcyjnych |
+
+Pipeline loguje się do AWS przez OIDC (rola IAM o minimalnych uprawnieniach), więc w repozytorium nie ma kluczy dostępowych. Sieć (VPC, podsieci publiczne i prywatne, Security Groups) oraz baza PostgreSQL (RDS) zostały utworzone ręcznie w konsoli AWS, bez Terraform.
 
 ## Bezpieczeństwo
 

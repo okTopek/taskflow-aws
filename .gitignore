@@ -1,0 +1,12 @@
+# Sekrety i lokalna konfiguracja (w repozytorium tylko szablony .env.example)
+.env
+.env.*
+!.env.example
+
+# Zależności i artefakty budowania
+node_modules/
+dist/
+
+# Pliki systemowe
+.DS_Store
+*:Zone.Identifier
