@@ -82,16 +82,35 @@ Schemat architektury trójwarstwowej w chmurze AWS (przepływ danych: Użytkowni
 | Logiki (Backend API) | podsieć prywatna A | bez publicznego IP, ruch tylko z warstwy Web |
 | Danych (Database) | podsieć prywatna B | ruch tylko z warstwy aplikacji |
 
-Przepływ danych w aplikacji (linia przerywana oznacza połączenie backendu z bazą, które zostanie podpięte w kolejnych blokach; obecnie backend trzyma dane w pamięci):
+Ostateczny diagram architektury wdrożonej aplikacji (linie przerywane oznaczają elementy przygotowane, ale jeszcze niepodłączone: backend nie łączy się z RDS, a grupy `web-sg` i `app-sg` czekają na serwery EC2):
 
 ```mermaid
 flowchart LR
-    U["Przeglądarka użytkownika"] -->|"HTTP"| W["Frontend React + Nginx<br/>podsieć publiczna"]
-    W -->|"REST API, JSON"| A["Backend Node.js + Express<br/>podsieć prywatna A"]
-    A -.->|"SQL, port 5432"| D["PostgreSQL RDS<br/>podsieć prywatna B"]
+    U["Przeglądarka użytkownika"]
+    GH["GitHub Actions<br/>CI i CD (OIDC)"]
+
+    subgraph AWS["AWS, region eu-north-1"]
+        CF["CloudFront<br/>HTTPS"]
+        S3[("S3<br/>pliki frontendu")]
+        L["AWS Lambda<br/>Express REST API<br/>Function URL"]
+        CW["CloudWatch<br/>Logs i Dashboard"]
+        subgraph VPC["VPC, podsieci prywatne"]
+            RDS[("PostgreSQL RDS<br/>taskflow-db-sg")]
+        end
+    end
+
+    U -->|"HTTPS"| CF
+    CF -->|"OAC"| S3
+    U -->|"HTTPS, REST API, JSON"| L
+    L -->|"logi i metryki"| CW
+    L -.->|"SQL, port 5432"| RDS
+    GH -->|"deploy: S3 sync i update Lambdy"| S3
+    GH -->|"deploy"| L
 ```
 
-Izolacja warstw jest zrealizowana przez podsieci w jednym VPC oraz reguły Security Groups (Web przyjmuje ruch z Internetu, App tylko z Web, baza tylko z App). Finalny diagram architektury powstanie w Bloku 13.
+Opis przepływu: przeglądarka pobiera aplikację React z CloudFront (pliki leżą w prywatnym buckecie S3, dostępnym tylko przez OAC), a następnie wywołuje REST API w AWS Lambda przez HTTPS. Lambda zapisuje logi i metryki w CloudWatch. Wdrożenia wykonuje GitHub Actions, logując się do AWS przez OIDC (bez kluczy w repozytorium).
+
+Izolacja warstw jest zrealizowana przez podsieci w jednym VPC oraz reguły Security Groups (Web przyjmuje ruch z Internetu, App tylko z Web, baza tylko z App).
 
 ## Stos technologiczny
 
