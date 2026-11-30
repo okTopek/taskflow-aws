@@ -1,6 +1,14 @@
 # taskflow-aws
 
-> System webowy do zarządzania zadaniami, wdrażany w chmurze publicznej **AWS** w izolowanej architekturze trójwarstwowej (3-tier).
+> System webowy do zarządzania zadaniami, wdrożony w chmurze publicznej **AWS** (CloudFront + S3, AWS Lambda, baza PostgreSQL w RDS).
+
+[![CI & Security Scan](https://github.com/okTopek/taskflow-aws/actions/workflows/ci.yml/badge.svg)](https://github.com/okTopek/taskflow-aws/actions/workflows/ci.yml)
+[![CD Deploy](https://github.com/okTopek/taskflow-aws/actions/workflows/deploy.yml/badge.svg)](https://github.com/okTopek/taskflow-aws/actions/workflows/deploy.yml)
+![Status](https://img.shields.io/badge/status-v1.0.0--rc1-blue)
+![Chmura](https://img.shields.io/badge/chmura-AWS-orange)
+![Node](https://img.shields.io/badge/Node.js-24-339933)
+
+**Aplikacja online (Live URL):** <https://d2jy1842lm0dow.cloudfront.net>
 
 Projekt semestralny realizowany w ramach przedmiotu **Projekt zespołowy: Aplikacja w wybranej chmurze publicznej**. Aplikacja jest rozwijana iteracyjnie, a każdy blok zajęć dodaje kolejny element, więc ten plik jest aktualizowany na bieżąco.
 
@@ -24,9 +32,11 @@ Projekt semestralny realizowany w ramach przedmiotu **Projekt zespołowy: Aplika
 
 ## Opis projektu
 
-**taskflow-aws** porządkuje pracę w jednym, zawsze aktualnym miejscu. Zalogowany użytkownik może tworzyć, przeglądać, edytować i usuwać swoje zadania oraz filtrować je według statusu i priorytetu. Dostęp do funkcji aplikacji wymaga rejestracji i logowania.
+**taskflow-aws** porządkuje pracę w jednym, zawsze aktualnym miejscu. Użytkownik może tworzyć, przeglądać, edytować i usuwać zadania, nadając im status, priorytet i termin. Dane są walidowane po stronie przeglądarki i serwera.
 
-Aplikacja ma być wdrożona w chmurze AWS jako trzy osobne warstwy: publiczny frontend, backend REST API bez publicznego adresu IP oraz zarządzana baza danych dostępna wyłącznie z warstwy aplikacji.
+Aplikacja działa w chmurze AWS: frontend jest serwowany z S3 przez CloudFront (HTTPS), backend REST API działa w AWS Lambda, a infrastruktura sieciowa (VPC, podsieci, Security Groups) i baza PostgreSQL w RDS są przygotowane jako izolowana architektura trójwarstwowa. Każda zmiana na gałęzi `main` przechodzi przez CI (testy, skanowanie bezpieczeństwa) i jest automatycznie wdrażana przez GitHub Actions.
+
+**Stan i ograniczenia (zgodnie ze stanem faktycznym):** rejestracja i logowanie (JWT) nie są zaimplementowane, więc API jest publiczne i bez autoryzacji. Backend przechowuje zadania w pamięci funkcji Lambda i nie jest jeszcze połączony z bazą RDS (po restarcie funkcji dane wracają do wartości początkowych).
 
 ## Zespół
 
@@ -41,24 +51,24 @@ Projekt realizowany jest samodzielnie, więc jedna osoba pełni funkcję Project
 
 ## Funkcjonalności
 
-Zakres jest planowany. Pozycje zostaną odhaczone w miarę postępu prac.
+Pozycje zaznaczone są zrealizowane i działają na środowisku produkcyjnym.
 
 **Zakres minimalny:**
 
-- [ ] rejestracja i logowanie użytkownika
-- [ ] widok listy zadań
-- [ ] widok szczegółowy pojedynczego zadania
-- [ ] operacje CRUD (tworzenie, edycja, usuwanie)
-- [ ] walidacja danych po stronie klienta i serwera
-- [ ] komunikacja frontend-backend przez REST API
+- [ ] rejestracja i logowanie użytkownika (nie zaimplementowane)
+- [x] widok listy zadań
+- [x] widok szczegółowy pojedynczego zadania (endpoint `GET /api/tasks/:id`; w interfejsie szczegóły są w wierszu listy)
+- [x] operacje CRUD (tworzenie, edycja, usuwanie)
+- [x] walidacja danych po stronie klienta i serwera
+- [x] komunikacja frontend-backend przez REST API
 
 **Zakres rozszerzony (planowany):**
 
 - [ ] role użytkowników (admin / user)
 - [ ] wyszukiwanie, filtrowanie i paginacja
 - [ ] historia zmian i statusy zadań
-- [ ] obsługa błędów i komunikaty dla użytkownika
-- [ ] integracja z usługą chmurową (Amazon S3)
+- [x] obsługa błędów i komunikaty dla użytkownika
+- [x] integracja z usługami chmurowymi (S3, CloudFront, Lambda, CloudWatch)
 
 ## Architektura
 
@@ -87,15 +97,16 @@ Izolacja warstw jest zrealizowana przez podsieci w jednym VPC oraz reguły Secur
 
 | Obszar | Technologia |
 |---|---|
-| Chmura | AWS (VPC, EC2, RDS, Security Groups, IAM) |
-| Front-end | React (Vite) |
-| Back-end | Node.js + Express.js (REST API) |
-| Baza danych | PostgreSQL (Amazon RDS) |
-| Uwierzytelnianie | JWT + bcrypt |
-| Infrastruktura jako kod | Terraform |
-| CI/CD | GitHub Actions |
-| Środowisko lokalne | Docker Compose |
+| Chmura | AWS: VPC, S3, CloudFront, Lambda, RDS, Security Groups, IAM, CloudWatch, Budgets |
+| Front-end | React 19 (Vite), serwowany z S3 przez CloudFront |
+| Back-end | Node.js 24 + Express 5 (REST API), uruchamiany w AWS Lambda (`serverless-http`) |
+| Baza danych | PostgreSQL (Amazon RDS), przygotowana w prywatnych podsieciach |
+| CI/CD | GitHub Actions (CI, skanowanie TruffleHog i Trivy, CD przez OIDC) |
+| Testy | `node:test` (API), Playwright (E2E) |
+| Środowisko lokalne | Node.js, opcjonalnie Docker (frontend w kontenerze Nginx) |
 | Kontrola wersji i organizacja pracy | Git, GitHub, GitHub Projects |
+
+**Planowane lub poza zakresem obecnej wersji:** uwierzytelnianie JWT + bcrypt, infrastruktura jako kod (Terraform), pełne środowisko Docker Compose oraz połączenie backendu z bazą RDS.
 
 ## Wzorce projektowe
 
