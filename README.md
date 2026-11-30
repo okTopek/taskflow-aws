@@ -174,7 +174,11 @@ Zasada konfiguracji: prawdziwe pliki `.env` i `.env.local` nie trafiają do repo
 
 ## API Endpoints
 
-Adres bazowy: `http://localhost:3000`. Zasób zadań: `/api/tasks`. Obiekt zadania:
+Adres bazowy lokalnie: `http://localhost:3000`. Adres bazowy na produkcji: `https://tps4wsvzald47craaqlvsewsyu0tbaig.lambda-url.eu-north-1.on.aws`. Zasób zadań: `/api/tasks`.
+
+**Autoryzacja:** API jest publiczne i nie wymaga logowania ani nagłówka `Authorization` (uwierzytelnianie JWT nie jest zaimplementowane). Dane przesyłane są w formacie JSON (`Content-Type: application/json`), a na produkcji wyłącznie przez HTTPS.
+
+Obiekt zadania:
 
 ```json
 { "id": 1, "title": "Założenie konta AWS", "status": "done", "priority": "high", "dueDate": "2026-10-23" }
@@ -182,15 +186,17 @@ Adres bazowy: `http://localhost:3000`. Zasób zadań: `/api/tasks`. Obiekt zadan
 
 Dozwolone wartości: `status` to `todo`, `in_progress` lub `done`; `priority` to `low`, `medium` lub `high`; `dueDate` ma format `RRRR-MM-DD`.
 
-| Metoda | Endpoint | Opis | Body (JSON) | Kody odpowiedzi |
-|---|---|---|---|---|
-| GET | `/health` oraz `/api/health` | Sprawdzenie działania serwera (status UP) | brak | 200 |
-| GET | `/api/tasks` | Lista zadań | brak | 200 |
-| GET | `/api/tasks/:id` | Szczegóły zadania | brak | 200, 400, 404 |
-| POST | `/api/tasks` | Utworzenie zadania | wszystkie pola: `title`, `status`, `priority`, `dueDate` | 201, 400 |
-| PUT | `/api/tasks/:id` | Pełna aktualizacja zadania | wszystkie pola | 200, 400, 404 |
-| PATCH | `/api/tasks/:id` | Częściowa aktualizacja zadania | wybrane pola | 200, 400, 404 |
-| DELETE | `/api/tasks/:id` | Usunięcie zadania | brak | 204, 400, 404 |
+| Metoda | Endpoint | Opis | Autoryzacja | Body (JSON) | Kody odpowiedzi |
+|---|---|---|---|---|---|
+| GET | `/health` oraz `/api/health` | Sprawdzenie działania serwera (status UP) | brak | brak | 200 |
+| GET | `/api/tasks` | Lista zadań | brak | brak | 200 |
+| GET | `/api/tasks/:id` | Szczegóły zadania | brak | brak | 200, 400, 404 |
+| POST | `/api/tasks` | Utworzenie zadania | brak | wszystkie pola: `title`, `status`, `priority`, `dueDate` | 201, 400, 413 |
+| PUT | `/api/tasks/:id` | Pełna aktualizacja zadania | brak | wszystkie pola | 200, 400, 404, 413 |
+| PATCH | `/api/tasks/:id` | Częściowa aktualizacja zadania | brak | wybrane pola | 200, 400, 404, 413 |
+| DELETE | `/api/tasks/:id` | Usunięcie zadania | brak | brak | 204, 400, 404 |
+
+Parametr ścieżki `:id` to liczba całkowita większa od zera (identyfikator zadania). Pole `title` ma maksymalnie 100 znaków. Treść żądania większa od limitu daje status 413, a niepoprawny JSON status 400.
 
 Przykład zapytania i odpowiedzi (`POST /api/tasks`, status 201):
 
