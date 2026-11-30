@@ -21,14 +21,15 @@ Projekt semestralny realizowany w ramach przedmiotu **Projekt zespołowy: Aplika
 5. [Stos technologiczny](#stos-technologiczny)
 6. [Wzorce projektowe](#wzorce-projektowe)
 7. [Struktura repozytorium](#struktura-repozytorium)
-8. [Uruchomienie lokalne](#uruchomienie-lokalne)
-9. [API Endpoints](#api-endpoints)
-10. [Wdrożenie w chmurze](#wdrożenie-w-chmurze)
-11. [Bezpieczeństwo](#bezpieczeństwo)
-12. [Monitoring i FinOps](#monitoring-i-finops)
-13. [Testy](#testy)
-14. [Organizacja pracy](#organizacja-pracy)
-15. [Harmonogram i status](#harmonogram-i-status)
+8. [Quick Start](#quick-start)
+9. [Uruchomienie lokalne](#uruchomienie-lokalne)
+10. [API Endpoints](#api-endpoints)
+11. [Wdrożenie w chmurze](#wdrożenie-w-chmurze)
+12. [Bezpieczeństwo](#bezpieczeństwo)
+13. [Monitoring i FinOps](#monitoring-i-finops)
+14. [Testy](#testy)
+15. [Organizacja pracy](#organizacja-pracy)
+16. [Harmonogram i status](#harmonogram-i-status)
 
 ## Opis projektu
 
@@ -148,6 +149,29 @@ taskflow-aws/
 
 Zasada projektu: w kodzie nie zapisujemy na stałe adresów URL ani danych dostępowych, a cała konfiguracja pochodzi ze zmiennych środowiskowych. W katalogu `config/` znajduje się tylko plik `.env.example` z nazwami zmiennych, a prawdziwe dane (hasła, klucze, tokeny) nigdy nie trafią do kontroli wersji.
 
+## Quick Start
+
+Najszybsza droga do działającej aplikacji lokalnie (Git i Node.js 24):
+
+```bash
+git clone https://github.com/okTopek/taskflow-aws.git
+cd taskflow-aws
+
+# Terminal 1: backend (API na porcie 3000)
+cd backend
+cp .env.example .env
+npm install
+npm start
+
+# Terminal 2: frontend (aplikacja na porcie 5173)
+cd frontend
+cp .env.example .env.local   # ustaw w nim VITE_API_URL=http://localhost:3000/api
+npm install
+npm run dev
+```
+
+Aplikacja będzie dostępna pod adresem `http://localhost:5173`. Wersja produkcyjna działa pod adresem <https://d2jy1842lm0dow.cloudfront.net>. Szczegóły i uruchomienie w kontenerze są w sekcji poniżej.
+
 ## Uruchomienie lokalne
 
 Wymagania: Git i Node.js 24 (LTS). Do uruchomienia frontendu w kontenerze potrzebny jest dodatkowo Docker.
@@ -159,7 +183,7 @@ Wymagania: Git i Node.js 24 (LTS). Do uruchomienia frontendu w kontenerze potrze
 3. Zainstaluj zależności: `npm install`
 4. Uruchom serwer: `npm start` (tryb deweloperski z automatycznym restartem: `npm run dev`)
 
-Sprawdzenie działania: `http://localhost:3000/api/health` zwraca `{"status":"ok"}`. Dane zadań są na tym etapie przechowywane w pamięci serwera, więc po restarcie wracają do wartości początkowych.
+Sprawdzenie działania: `http://localhost:3000/api/health` zwraca `{"status":"UP",...}`. Dane zadań są na tym etapie przechowywane w pamięci serwera, więc po restarcie wracają do wartości początkowych.
 
 **Frontend** (aplikacja na porcie 5173):
 
@@ -212,9 +236,16 @@ Błędy mają postać `{ "error": "..." }`. Przy niepoprawnych danych (400) odpo
 
 ## Wdrożenie w chmurze
 
-*Sekcja w przygotowaniu. Zostanie uzupełniona po Blokach 3-4 (sieć i serwery) oraz 8 (automatyczny deployment).*
+Aplikacja jest wdrożona w regionie `eu-north-1` (Sztokholm), a wdrożenia wykonuje automatycznie GitHub Actions po każdym udanym przebiegu CI na gałęzi `main` (`.github/workflows/deploy.yml`):
 
-Zakres: sieć VPC z podsieciami, serwer Web (EC2), serwer API (EC2), baza PostgreSQL (RDS), reguły Security Groups oraz automatyzacja wdrożeń przez GitHub Actions.
+| Zadanie | Co robi |
+|---|---|
+| `deploy-backend` | pakuje backend i aktualizuje funkcję AWS Lambda (`taskflow-api`) |
+| `deploy-frontend` | buduje frontend, wysyła pliki do S3 i unieważnia cache CloudFront |
+| `healthcheck` | sprawdza `GET /health` na adresie produkcyjnym |
+| `e2e-tests` | uruchamia testy API i testy E2E na adresach produkcyjnych |
+
+Pipeline loguje się do AWS przez OIDC (rola IAM o minimalnych uprawnieniach), więc w repozytorium nie ma kluczy dostępowych. Sieć (VPC, podsieci publiczne i prywatne, Security Groups) oraz baza PostgreSQL (RDS) zostały utworzone ręcznie w konsoli AWS, bez Terraform.
 
 ## Bezpieczeństwo
 
