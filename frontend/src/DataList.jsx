@@ -117,7 +117,7 @@ function DataList() {
 
   return (
     <section className="data-list">
-      <h1>Lista zadań</h1>
+      <h1>Lista zadań v1.0.0-LIVE-DEMO</h1>
 
       <form className="task-form" onSubmit={handleSubmit} noValidate>
         <div className="field field-title">
